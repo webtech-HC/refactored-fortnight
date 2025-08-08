@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Neon + Glass Landing — Full</title>
+
+<!--
+  Full-page demo: Dark Neon + Glassmorphism landing
+  Features:
+    - Animated, performance-conscious particle background (pauses on reduced motion)
+    - Floating accent shapes for depth
+    - Glassmorphic hero card with CTA
+    - Feature cards (glass) with reveal-on-scroll
+    - Sticky header that gains backdrop + shadow on scroll
+    - Smooth scrolling and a persistent fixed CTA button
+    - Accessibility: focus-visible, reduced-motion handling, semantic layout, ARIA where needed
+-->
+
+<style>
+  /* -------------------------
+     Colors / Theme Variables
+     ------------------------- */
+  :root{
+    --bg-1: #07070a;
+    --bg-2: #0b0b10;
+    --text: #eaeef6;
+    --muted: #bfc7d6;
+    --accent-yellow: #FFC857;
+    --accent-pink:   #FF4F81;
+    --accent-purple: #A64DFF;
+    --glass-elev: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.08);
+    --card-radius: 16px;
+    --maxw: 1200px;
+  }
+
+  /* -------------------------
+     Base / Reset
+     ------------------------- */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 800px at 10% 15%, rgba(166,77,255,0.06), transparent),
+                radial-gradient(900px 600px at 90% 85%, rgba(255,79,129,0.04), transparent),
+                linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    scroll-behavior:smooth;
+    overflow-x:hidden;
+  }
+
+  a{color:inherit}
+  img{max-width:100%;display:block}
+
+  /* -------------------------
+     Header / Nav
+     ------------------------- */
+  header.site-header{
+    position:fixed;
+    left:0;right:0;top:0;
+    z-index:60;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:14px 20px;
+    transition:backdrop-filter .35s ease, box-shadow .35s ease, background .35s ease;
+    pointer-events:auto;
+  }
+  .nav-inner{
+    width:100%;
+    max-width:var(--maxw);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+  }
+  .brand{
+    font-weight:700;
+    letter-spacing:0.6px;
+    font-size:1.05rem;
+  }
+
+  nav.site-nav{display:flex;gap:18px;align-items:center}
+  nav.site-nav a{
+    color:var(--muted);
+    text-decoration:none;
+    padding:6px 8px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:0.95rem;
+    position:relative;
+  }
+  nav.site-nav a:focus{outline:2px solid rgba(255,255,255,0.06);outline-offset:4px}
+  nav.site-nav a:hover{color:var(--accent-pink); text-shadow:0 0 8px rgba(255,79,129,0.25)}
+
+  /* header scrolled state */
+  header.site-header.scrolled{
+    background: linear-gradient(180deg, rgba(10,10,12,0.55), rgba(8,8,10,0.2));
+    backdrop-filter: blur(8px) saturate(120%);
+    box-shadow: 0 6px 30px rgba(0,0,0,0.55);
+  }
+
+  /* -------------------------
+     Particle canvas & accent shapes
+     ------------------------- */
+  canvas#particles{
+    position:fixed;left:0;top:0;width:100%;height:100%;z-index:-2;display:block;
+  }
+
+  .float-accents{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+  }
+  .shape{
+    position:absolute;border-radius:50%;opacity:0.18;filter:blur(20px);
+    will-change:transform,opacity;
+  }
+  .shape.yellow{background:var(--accent-yellow);width:220px;height:220px;left:6%;top:18%}
+  .shape.pink{background:var(--accent-pink);width:180px;height:180px;right:8%;top:10%}
+  .shape.purple{background:var(--accent-purple);width:260px;height:260px;left:50%;top:60%}
+
+  /* -------------------------
+     Hero
+     ------------------------- */
+  .hero{
+    padding:110px 20px 60px;
+    min-height:80vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+  }
+  .hero-card{
+    width:clamp(320px, 70%, 920px);
+    border-radius:24px;
+    padding:36px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(12px) saturate(120%);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .hero-card:focus-within, .hero-card:hover{ transform: translateY(-6px); box-shadow: 0 18px 50px rgba(0,0,0,0.7) }
+
+  h1.hero-title{
+    margin:0;
+    font-size:clamp(28px, 6vw, 52px);
+    line-height:1.02;
+    letter-spacing:-0.02em;
+    color:var(--text);
+    text-shadow:
+      0 6px 40px rgba(0,0,0,0.6),
+      0 0 18px rgba(166,77,255,0.06);
+  }
+  p.lead{
+    margin:16px 0 22px;
+    color:var(--muted);
+    font-size:1.05rem;
+  }
+
+  .cta-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn-primary{
+    background: linear-gradient(90deg,var(--accent-pink),var(--accent-purple));
+    color:#071017;padding:14px 28px;border-radius:999px;border:none;font-weight:800;
+    box-shadow:0 10px 40px rgba(166,77,255,0.12), 0 0 30px rgba(255,79,129,0.06);
+    cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .btn-primary:hover{ transform:translateY(-4px); box-shadow:0 24px 70px rgba(166,77,255,0.18) }
+
+  .btn-ghost{
+    background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.06);padding:10px 18px;border-radius:12px;font-weight:700;
+  }
+
+  /* subtle underline CTA for accessibility */
+  .hero-card a.btn-secondary{display:inline-block;margin-top:6px;color:var(--muted);font-weight:700;text-decoration:underline}
+
+  /* -------------------------
+     Feature grid (glass cards) + reveal
+     ------------------------- */
+  .section{padding:60px 20px}
+  .container{max-width:var(--maxw);margin:0 auto;padding:0 18px}
+  .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:18px}
+  .glass-card{
+    padding:20px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);backdrop-filter: blur(8px);box-shadow:0 8px 28px rgba(0,0,0,0.5);
+    transform:translateY(18px);opacity:0;transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .6s ease, box-shadow .25s;
+  }
+  .glass-card.revealed{transform:none;opacity:1}
+  .glass-card:hover{box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+
+  .glass-card h3{margin:0 0 8px;color:var(--text)}
+  .glass-card p{margin:0;color:var(--muted)}
+
+  /* -------------------------
+     Testimonials band
+     ------------------------- */
+  .testimonials{
+    display:flex;gap:12px;align-items:center;overflow:auto;padding:18px;border-radius:12px;background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .testimonial{min-width:220px;padding:12px 16px;background:rgba(255,255,255,0.02);border-radius:12px;color:var(--muted);font-style:italic}
+
+  /* -------------------------
+     Fixed CTA / Footer
+     ------------------------- */
+  .fixed-cta{
+    position:fixed;right:22px;bottom:22px;z-index:70;
+    background:linear-gradient(90deg,var(--accent-yellow),var(--accent-pink));
+    color:#070707;padding:12px 18px;border-radius:999px;font-weight:800;box-shadow:0 18px 50px rgba(255,79,129,0.12);
+    cursor:pointer;border:none;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .fixed-cta:hover{transform:scale(1.05);box-shadow:0 30px 80px rgba(166,77,255,0.18)}
+
+  footer.page-footer{padding:36px 20px;text-align:center;color:var(--muted);border-top:1px solid rgba(255,255,255,0.02);margin-top:48px}
+
+  /* -------------------------
+     Responsiveness
+     ------------------------- */
+  @media (max-width:980px){ .features-grid{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:620px){
+    header.site-header{padding:10px}
+    .features-grid{grid-template-columns:1fr}
+    .hero{padding:90px 16px}
+    .hero-card{padding:24px}
+  }
+
+  /* -------------------------
+     Accessibility / Reduced Motion
+     ------------------------- */
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+    canvas#particles{display:none}
+  }
+
+  /* Focus-visible styles */
+  :focus{outline:none}
+  :focus-visible{outline:3px solid rgba(255,255,255,0.08);outline-offset:4px;border-radius:8px}
+</style>
+</head>
+<body>
+
+  <!-- Particle canvas (background) -->
+  <canvas id="particles" aria-hidden="true"></canvas>
+
+  <!-- Floating accent shapes -->
+  <div class="float-accents" aria-hidden="true">
+    <div class="shape yellow" style="transform:translateY(0)"></div>
+    <div class="shape pink"  style="transform:translateY(0)"></div>
+    <div class="shape purple" style="transform:translateY(0)"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header" role="banner" id="siteHeader">
+    <div class="nav-inner">
+      <div class="brand" aria-label="Brand">GlowWorks</div>
+      <nav class="site-nav" role="navigation" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#testimonials">Proof</a>
+        <a href="#contact" class="btn-ghost">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <main>
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <div class="hero-card" role="region" aria-labelledby="heroTitle">
+        <h1 id="heroTitle" class="hero-title">Design that glows — built to convert</h1>
+        <p class="lead">We design premium landing experiences that combine dark neon aesthetics with frosted, glass-like components. Fast, modern, & unmistakable.</p>
+        <div class="cta-row" role="group" aria-label="Primary actions">
+          <button class="btn-primary" id="primaryCta">Get Started</button>
+          <a href="#features" class="btn-ghost">See Features</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section" aria-labelledby="featuresTitle">
+      <div class="container">
+        <h2 id="featuresTitle" style="text-align:center;margin:0 0 8px;color:var(--accent-pink)">Why it works</h2>
+        <p style="text-align:center;color:var(--muted);margin-top:6px">A combination of bold hero, focused sections, subtle motion, and a single clear CTA.</p>
+
+        <div class="features-grid" id="featureGrid">
+          <article class="glass-card" data-reveal>
+            <h3>Glassmorphic UI</h3>
+            <p>Frosted panels with depth and soft glows that signal premium quality.</p>
+          </article>
+          <article class="glass-card" data-reveal>
+            <h3>Dark Neon Palette</h3>
+            <p>High-contrast accents guide the eye to CTAs and key information.</p>
+          </article>
+          <article class="glass-card" data-reveal>
+            <h3>Performance First</h3>
+            <p>Optimized animations and small asset footprint for snappy UX.</p>
+          </article>
+          <article class="glass-card" data-reveal>
+            <h3>Conversion Patterns</h3>
+            <p>Sticky CTAs, focused copy, and social proof where it matters.</p>
+          </article>
+          <article class="glass-card" data-reveal>
+            <h3>Accessible</h3>
+            <p>Keyboard-friendly controls, visible focus states, and reduced-motion fallback.</p>
+          </article>
+          <article class="glass-card" data-reveal>
+            <h3>Responsive</h3>
+            <p>Layouts that adapt seamlessly from mobile to wide displays.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section id="testimonials" class="section" aria-labelledby="testimonialsTitle">
+      <div class="container">
+        <h2 id="testimonialsTitle" style="text-align:center;color:var(--accent-purple)">What clients say</h2>
+        <div class="testimonials" role="list" aria-label="Testimonials list" tabindex="0">
+          <div class="testimonial" role="listitem">"We saw a 38% lift in conversions after the redesign."</div>
+          <div class="testimonial" role="listitem">"Beautiful, fast, and the team nailed our brand voice."</div>
+          <div class="testimonial" role="listitem">"The site feels premium without the bloat."</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA / Contact -->
+    <section id="contact" class="section" aria-labelledby="contactTitle">
+      <div class="container">
+        <div class="hero-card" style="max-width:720px;margin:0 auto;text-align:center" role="region" aria-labelledby="contactTitle">
+          <h2 id="contactTitle" style="margin:0 0 8px">Ready to glow?</h2>
+          <p class="lead">Book a demo or start a trial — we'll help you translate your idea into a standout landing experience.</p>
+          <div style="margin-top:12px">
+            <button class="btn-primary" id="demoBtn">Book a Demo</button>
+            <a class="btn-ghost" href="mailto:hello@example.com" style="margin-left:10px">Email us</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed CTA -->
+  <button class="fixed-cta" id="fixedCta" aria-label="Join Now">Join Now</button>
+
+  <!-- Footer -->
+  <footer class="page-footer" role="contentinfo">
+    <div class="container">© <span id="year"></span> GlowWorks — Crafted with care</div>
+  </footer>
+
+<script>
+/* -------------------------
+   small helpers & init
+   ------------------------- */
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* Smooth scroll for in-page anchor links (accessible) */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click', e=>{
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+});
+
+/* Sticky header toggling */
+const header = document.getElementById('siteHeader');
+function onScrollHeader(){
+  header.classList.toggle('scrolled', window.scrollY > 40);
+}
+onScrollHeader();
+window.addEventListener('scroll', onScrollHeader, {passive:true});
+
+/* Reveal-on-scroll for elements with data-reveal */
+const revealEls = document.querySelectorAll('[data-reveal]');
+const revealObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){ entry.target.classList.add('revealed'); revealObserver.unobserve(entry.target); }
+  });
+},{threshold:0.15});
+revealEls.forEach(el=>revealObserver.observe(el));
+
+/* Fixed CTA & primary CTA simple demo handlers */
+const fixedCta = document.getElementById('fixedCta');
+const primaryCta = document.getElementById('primaryCta');
+[fixedCta, primaryCta].forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    // In real site -> open modal or navigate to signup
+    window.alert('CTA clicked — connect to your signup flow here.');
+  });
+});
+
+/* Demo "Book a Demo" button */
+document.getElementById('demoBtn').addEventListener('click', ()=> {
+  window.alert('Open scheduling widget or form here.');
+});
+
+/* -------------------------
+   Particle background
+   Performance-minded: adjusts particle count to viewport.
+   Respects prefers-reduced-motion.
+   ------------------------- */
+(function(){
+  const canvas = document.getElementById('particles');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let DPR = Math.max(1, window.devicePixelRatio || 1);
+  let w = 0, h = 0;
+  let particles = [];
+  let animId = null;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    DPR = Math.max(1, window.devicePixelRatio || 1);
+    w = canvas.width = Math.floor(window.innerWidth * DPR);
+    h = canvas.height = Math.floor(window.innerHeight * DPR);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.scale(DPR, DPR);
+    initParticles();
+  }
+
+  function initParticles(){
+    particles = [];
+    // scale particle count by width but clamp
+    const base = Math.min(140, Math.max(30, Math.floor(window.innerWidth / 10)));
+    const count = Math.round(base * (prefersReduced ? 0.0 : 0.6));
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: Math.random()*window.innerWidth,
+        y: Math.random()*window.innerHeight,
+        r: Math.random() * 1.6 + 0.6,
+        dx: (Math.random()-0.5) * 0.3,
+        dy: (Math.random()-0.5) * 0.3,
+        hue: [255,83,166,200][Math.floor(Math.random()*4)] // not used directly, keep shape variety
+      });
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // draw soft glows
+    particles.forEach(p=>{
+      ctx.beginPath();
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r*14);
+      // subtle cyan/pink/purple glows
+      grad.addColorStop(0, 'rgba(0,255,255,0.14)');
+      grad.addColorStop(0.5, 'rgba(255,79,129,0.06)');
+      grad.addColorStop(1, 'rgba(166,77,255,0.02)');
+      ctx.fillStyle = grad;
+      ctx.arc(p.x, p.y, p.r*8, 0, Math.PI*2);
+      ctx.fill();
+
+      // small core
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.globalAlpha = 0.08;
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function step(){
+    particles.forEach(p=>{
+      p.x += p.dx;
+      p.y += p.dy;
+      // wrap-around
+      if(p.x < -40) p.x = window.innerWidth + 40;
+      if(p.x > window.innerWidth + 40) p.x = -40;
+      if(p.y < -40) p.y = window.innerHeight + 40;
+      if(p.y > window.innerHeight + 40) p.y = -40;
+    });
+    draw();
+    animId = requestAnimationFrame(step);
+  }
+
+  // start only if not reduced-motion and canvas supported
+  function start(){
+    if(prefersReduced) return;
+    if(animId) cancelAnimationFrame(animId);
+    step();
+  }
+  function stop(){
+    if(animId) cancelAnimationFrame(animId);
+    animId = null;
+  }
+
+  window.addEventListener('resize', resize, {passive:true});
+  resize();
+  start();
+
+  // pause animation on page visibility hidden to conserve CPU
+  document.addEventListener('visibilitychange', ()=> {
+    if(document.hidden) stop(); else start();
+  });
+})();
+
+/* -------------------------
+   Floating accent subtle motion (CSS transforms updated via JS for parallax feeling)
+   ------------------------- */
+(function(){
+  const shapes = document.querySelectorAll('.float-accents .shape');
+  if(!shapes.length) return;
+  let raf = null;
+  let t0 = performance.now();
+
+  function animate(now){
+    const dt = (now - t0) / 1000;
+    t0 = now;
+    shapes.forEach((el, i)=>{
+      const speed = 0.4 + i*0.1;
+      const x = Math.sin(now/3000 * (0.6 + i*0.2)) * (8 + i*6);
+      const y = Math.cos(now/2500 * speed) * (6 + i*4);
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    });
+    raf = requestAnimationFrame(animate);
+  }
+
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  raf = requestAnimationFrame(animate);
+  // cancel on unload
+  window.addEventListener('unload', ()=> cancelAnimationFrame(raf));
+})();
+
+</script>
+</body>
+</html>
